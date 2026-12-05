@@ -1,16 +1,34 @@
-# 暫時版：只用 IP 走 HTTP 80。doc/aws/05 設好網域後換成 {$DOMAIN} 區塊 + HTTPS + basic auth。
-#
 # 路由：
-#   /mcp*  → mcp:8001      Claude Code 自帶 X-API-Key，由 mcp 容器驗證
-#   其餘   → frontend:80   nginx 提供 React 靜態檔，並把 /api/* 代理到 backend:8000（注入 X-API-Key）
-:80 {
+#   /mcp*       → mcp:8001       client（Claude.ai connector / Claude Code）自帶 X-API-Key，由 mcp 容器驗證
+#   /wiki-mcp*  → wiki-mcp:8001  wiki-LLM 唯讀 MCP（見 sourceCode/wiki-LLM-PaletteWall/docker-compose.yml）
+#   其餘        → frontend:80   nginx 提供 React 靜態檔，並把 /api/* 代理到 backend:8000（注入 X-API-Key）
+#
+# {$DOMAIN} 來自 .env（例如 english-tutor.palettex.ca），Caddy 會自動向 Let's Encrypt 取憑證並把 http 轉 https。
+# :80 區塊保留給「直接用 IP」的舊連線（plugin .mcp.json 還是 http://35.79.82.165/mcp 時）；
+# 全部改用網域後可整段刪掉。
+
+(routes) {
     encode gzip
 
     handle /mcp* {
         reverse_proxy mcp:8001
     }
 
+    # wiki-LLM 的唯讀 MCP（另一個 compose 專案，容器加入本 network）。client 帶自己的 X-API-Key，由 wiki-mcp 容器驗證。
+    handle /wiki-mcp* {
+        uri replace /wiki-mcp /mcp
+        reverse_proxy wiki-mcp:8001
+    }
+
     handle {
         reverse_proxy frontend:80
     }
+}
+
+{$DOMAIN} {
+    import routes
+}
+
+:80 {
+    import routes
 }
