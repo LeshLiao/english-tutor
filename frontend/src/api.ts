@@ -37,6 +37,21 @@ export interface TrendPoint {
   error_count: number
 }
 
+export interface VocabularyExample {
+  id: number
+  sentence: string
+  translation: string | null
+}
+
+export interface Vocabulary {
+  id: number
+  word: string
+  part_of_speech: string | null
+  meaning: string
+  created_at: string
+  examples: VocabularyExample[]
+}
+
 export interface SentenceQuery {
   error_type?: string
   q?: string
@@ -92,6 +107,9 @@ export const api = {
   setDismissed: (id: number, is_dismissed: boolean) =>
     request<Sentence>(`/sentences/${id}`, { method: 'PATCH', body: JSON.stringify({ is_dismissed }) }),
   deleteSentence: (id: number) => request<void>(`/sentences/${id}`, { method: 'DELETE' }),
+  vocabulary: (query: { q?: string; limit?: number; offset?: number } = {}) =>
+    request<Vocabulary[]>(`/vocabulary${toQuery(query)}`),
+  deleteVocabulary: (id: number) => request<void>(`/vocabulary/${id}`, { method: 'DELETE' }),
   errorStats: (query: { from?: string; to?: string } = {}) =>
     request<ErrorStat[]>(`/stats/errors${toQuery(query)}`),
   trend: (query: { interval?: 'day' | 'week'; from?: string; to?: string } = {}) =>

@@ -69,6 +69,37 @@ class TrendPoint(BaseModel):
     error_count: int = Field(description="該區間的錯誤數（排除已 dismiss）")
 
 
+class VocabularyExampleIn(BaseModel):
+    sentence: str = Field(..., min_length=1, description="使用該單字的簡單英文例句")
+    translation: str | None = Field(None, description="例句的中文翻譯")
+
+
+class VocabularyCreate(BaseModel):
+    word: str = Field(..., min_length=1, max_length=100, description="單字或片語；存入時轉小寫")
+    part_of_speech: str | None = Field(None, max_length=30, description="詞性，例如 noun / verb")
+    meaning: str = Field(..., min_length=1, description="簡短的意思說明")
+    examples: list[VocabularyExampleIn] = Field(default=[], max_length=10)
+
+
+class VocabularyExampleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    sentence: str
+    translation: str | None = None
+
+
+class VocabularyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    word: str
+    part_of_speech: str | None = None
+    meaning: str
+    created_at: datetime
+    examples: list[VocabularyExampleOut]
+
+
 class HealthOut(BaseModel):
     status: str
     database: str

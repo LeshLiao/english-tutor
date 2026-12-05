@@ -7,6 +7,7 @@ import './index.css'
 import Overview from './pages/Overview.tsx'
 import SentenceDetail from './pages/SentenceDetail.tsx'
 import SentenceList from './pages/SentenceList.tsx'
+import VocabularyList from './pages/VocabularyList.tsx'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -20,6 +21,7 @@ const router = createBrowserRouter([
       { index: true, element: <Overview /> },
       { path: 'sentences', element: <SentenceList /> },
       { path: 'sentences/:id', element: <SentenceDetail /> },
+      { path: 'vocabulary', element: <VocabularyList /> },
     ],
   },
 ])

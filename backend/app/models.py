@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -61,3 +61,39 @@ class SentenceError(Base):
 
     sentence: Mapped[Sentence] = relationship(back_populates="errors")
     error_type: Mapped[ErrorType] = relationship(lazy="joined")
+
+
+class Vocabulary(Base):
+    """使用者用 /english-new 新增的單字；同一使用者同一個字只有一筆。"""
+
+    __tablename__ = "vocabularies"
+    __table_args__ = (UniqueConstraint("user_id", "word", name="uq_vocabularies_user_word"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    word: Mapped[str] = mapped_column(String(100))  # 一律存小寫、去頭尾空白
+    part_of_speech: Mapped[str | None] = mapped_column(String(30))
+    meaning: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+    examples: Mapped[list["VocabularyExample"]] = relationship(
+        back_populates="vocabulary",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="VocabularyExample.id",
+    )
+
+
+class VocabularyExample(Base):
+    __tablename__ = "vocabulary_examples"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vocabulary_id: Mapped[int] = mapped_column(
+        ForeignKey("vocabularies.id", ondelete="CASCADE"), index=True
+    )
+    sentence: Mapped[str] = mapped_column(Text)
+    translation: Mapped[str | None] = mapped_column(Text)
+
+    vocabulary: Mapped[Vocabulary] = relationship(back_populates="examples")

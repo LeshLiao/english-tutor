@@ -151,6 +151,53 @@ def test_trend_groups_by_day_and_week(client, auth, sample):
     assert client.get("/stats/trend", params={"interval": "month"}, headers=auth).status_code == 422
 
 
+VOCAB = {
+    "word": "Tunnel ",
+    "part_of_speech": "noun",
+    "meaning": "隧道",
+    "examples": [
+        {"sentence": "The train goes through a tunnel.", "translation": "火車穿過隧道。"},
+        {"sentence": "The tunnel is very dark.", "translation": "隧道裡很暗。"},
+    ],
+}
+
+
+def test_vocabulary_create_list_search_delete(client, auth):
+    assert client.post("/vocabulary", json=VOCAB).status_code == 401
+
+    r = client.post("/vocabulary", json=VOCAB, headers=auth)
+    assert r.status_code == 201, r.text
+    created = r.json()
+    assert created["word"] == "tunnel"  # 轉小寫、去空白
+    assert [e["sentence"] for e in created["examples"]] == [e["sentence"] for e in VOCAB["examples"]]
+
+    client.post("/vocabulary", json={"word": "bridge", "meaning": "橋", "examples": []}, headers=auth)
+    assert [v["word"] for v in client.get("/vocabulary", headers=auth).json()] == ["bridge", "tunnel"]
+    assert [v["word"] for v in client.get("/vocabulary", params={"q": "TUNN"}, headers=auth).json()] == ["tunnel"]
+    assert [v["word"] for v in client.get("/vocabulary", params={"q": "隧道"}, headers=auth).json()] == ["tunnel"]
+    assert client.get("/vocabulary", params={"q": "zzz-nothing"}, headers=auth).json() == []
+
+    assert client.delete(f"/vocabulary/{created['id']}", headers=auth).status_code == 204
+    assert [v["word"] for v in client.get("/vocabulary", headers=auth).json()] == ["bridge"]
+    assert client.delete(f"/vocabulary/{created['id']}", headers=auth).status_code == 404
+
+
+def test_vocabulary_same_word_is_updated_not_duplicated(client, auth):
+    first = client.post("/vocabulary", json=VOCAB, headers=auth).json()
+
+    again = {"word": "TUNNEL", "meaning": "地道", "examples": [{"sentence": "We walk in the tunnel."}]}
+    r = client.post("/vocabulary", json=again, headers=auth)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["id"] == first["id"]
+    assert body["meaning"] == "地道"
+    assert [e["sentence"] for e in body["examples"]] == ["We walk in the tunnel."]
+    assert len(client.get("/vocabulary", headers=auth).json()) == 1
+
+    assert client.post("/vocabulary", json={"word": "   ", "meaning": "x"}, headers=auth).status_code == 422
+    assert client.post("/vocabulary", json={"word": "x"}, headers=auth).status_code == 422
+
+
 def test_cors_allows_vite_dev_server(client):
     r = client.options(
         "/health",

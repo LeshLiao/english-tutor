@@ -12,6 +12,7 @@ export default function App() {
             總覽
           </NavLink>
           <NavLink to="/sentences">句子列表</NavLink>
+          <NavLink to="/vocabulary">單字</NavLink>
         </nav>
       </header>
       <main className="page">

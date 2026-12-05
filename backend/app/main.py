@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import SessionLocal, get_db
 from app.models import User
-from app.routers import error_types, sentences, stats
+from app.routers import error_types, sentences, stats, vocabulary
 from app.schemas import HealthOut
 
 log = logging.getLogger("uvicorn.error")
@@ -47,6 +47,7 @@ app.add_middleware(
 app.include_router(error_types.router)
 app.include_router(sentences.router)
 app.include_router(stats.router)
+app.include_router(vocabulary.router)
 
 
 @app.get("/health", response_model=HealthOut, tags=["health"])

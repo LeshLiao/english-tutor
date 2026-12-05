@@ -55,7 +55,9 @@ mcp = MCPServer(
         "Always call list_error_types before save_sentence so that error type names are reused "
         "instead of inventing synonyms. Use get_error_stats for 'what do I get wrong most', "
         "search_sentences / get_recent_mistakes to review past sentences, and dismiss_sentence "
-        "when the user says a recorded sentence was a false positive."
+        "when the user says a recorded sentence was a false positive. "
+        "For new words the user wants to learn, use save_vocabulary (word + meaning + simple example "
+        "sentences) and search_vocabulary to look up what they already saved."
     ),
 )
 
@@ -240,6 +242,77 @@ def dismiss_sentence(sentence_id: int, dismissed: bool = True) -> dict:
     """
     data = _request("PATCH", f"/sentences/{sentence_id}", json={"is_dismissed": dismissed})
     return {"sentence_id": data["id"], "is_dismissed": data["is_dismissed"]}
+
+
+class ExampleItem(BaseModel):
+    sentence: str = Field(description="A very simple English sentence that uses the word.")
+    translation: str | None = Field(
+        default=None, description="Translation of the sentence in the user's language (繁體中文)."
+    )
+
+
+def _summarize_vocabulary(vocab: dict) -> dict:
+    return {
+        "id": vocab["id"],
+        "created_at": vocab["created_at"],
+        "word": vocab["word"],
+        "part_of_speech": vocab["part_of_speech"],
+        "meaning": vocab["meaning"],
+        "examples": [
+            {"sentence": e["sentence"], "translation": e["translation"]} for e in vocab["examples"]
+        ],
+    }
+
+
+@mcp.tool()
+def save_vocabulary(
+    word: str,
+    meaning: str,
+    examples: list[ExampleItem],
+    part_of_speech: str | None = None,
+) -> dict:
+    """Save a new vocabulary word the user wants to learn, with example sentences.
+
+    Saving a word that already exists updates it (meaning and examples are replaced)
+    instead of creating a duplicate.
+
+    Args:
+        word: The word or short phrase, in its base form (e.g. 'tunnel'). Stored lowercase.
+        meaning: Short meaning of the word in the user's language (繁體中文).
+        examples: Simple example sentences using the word (normally two).
+        part_of_speech: Optional, e.g. 'noun', 'verb', 'adjective'.
+
+    Returns the vocabulary id, the stored word and how many examples were saved.
+    """
+    payload = {
+        "word": word,
+        "meaning": meaning,
+        "part_of_speech": part_of_speech,
+        "examples": [e.model_dump() for e in examples],
+    }
+    data = _request("POST", "/vocabulary", json=payload)
+    return {
+        "vocabulary_id": data["id"],
+        "word": data["word"],
+        "created_at": data["created_at"],
+        "example_count": len(data["examples"]),
+    }
+
+
+@mcp.tool()
+def search_vocabulary(keyword: str | None = None, limit: int = 20) -> list[dict]:
+    """List the vocabulary words the user has saved, newest first.
+
+    Args:
+        keyword: Optional case-insensitive substring matched against the word and its meaning.
+        limit: Maximum number of words to return (1-100).
+
+    Returns each word with its id, part of speech, meaning and example sentences.
+    """
+    params: dict = {"limit": max(1, min(limit, 100))}
+    if keyword:
+        params["q"] = keyword
+    return [_summarize_vocabulary(v) for v in _request("GET", "/vocabulary", params=params)]
 
 
 # ---------------------------------------------------------------------------

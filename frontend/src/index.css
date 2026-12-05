@@ -285,6 +285,34 @@ code {
   margin-top: 16px;
 }
 
+/* ---- 單字頁 ---- */
+.vocab-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.vocab-word {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--text-primary);
+}
+.vocab-date {
+  margin-left: auto;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.vocab-examples {
+  margin: 12px 0 0;
+  padding-left: 1.4em;
+}
+.vocab-examples li + li {
+  margin-top: 8px;
+}
+.vocab-examples strong {
+  color: var(--series-1);
+}
+
 .compare {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
