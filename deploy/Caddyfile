@@ -32,3 +32,9 @@
 :80 {
     import routes
 }
+
+# TestBase Dashboard（另一個 compose 專案 sourceCode/test-base，容器以別名 testbase 加入本 network）
+test.palettex.ca {
+    encode gzip
+    reverse_proxy testbase:80
+}
